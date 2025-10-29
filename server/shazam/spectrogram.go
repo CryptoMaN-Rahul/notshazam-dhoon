@@ -1,0 +1,175 @@
+package shazam
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"math/cmplx"
+)
+
+const (
+	dspRatio    = 4
+	freqBinSize = 1024
+	maxFreq     = 5000.0 // 5kHz
+	hopSize     = freqBinSize / 32
+)
+
+func Spectrogram(sample []float64, sampleRate int) ([][]complex128, error) {
+
+	filteredSample := LowPassFilter(maxFreq, float64(sampleRate), sample)
+	downsampledSample, err := Downsample(filteredSample, sampleRate, sampleRate/dspRatio)
+	if err != nil {
+
+		return nil, fmt.Errorf("couldnot downsample %v", err)
+
+	}
+
+	numofWindows := len(downsampledSample) / (freqBinSize - hopSize)
+	spectrogram := make([][]complex128, numofWindows)
+	window := make([]float64, freqBinSize)
+
+	for i := range window {
+		window[i] = 0.54 - 0.46*math.Cos(2*math.Pi*float64(i)/float64(freqBinSize-1))
+	}
+	for i := 0; i < numofWindows; i++ {
+		start := i * hopSize
+		end := start + freqBinSize
+		if end > len(downsampledSample) {
+			end = len(downsampledSample)
+		}
+		bin := make([]float64, freqBinSize)
+		copy(bin, downsampledSample[start:end])
+
+		for j := range window {
+			bin[j] *= window[j]
+		}
+		spectrogram[i] = FFT(bin)
+	}
+	return spectrogram, nil
+
+}
+
+func LowPassFilter(cutoffFreq float64, sampleRate float64, sample []float64) []float64 {
+
+	rc := 1.0 / (2 * math.Pi * cutoffFreq)
+	dt := 1.0 / sampleRate
+	alpha := dt / (rc + dt)
+	filteredSignal := make([]float64, len(sample))
+	var prevOutput float64 = 0
+
+	for i, x := range sample {
+
+		if i == 0 {
+			filteredSignal[i] = x * alpha
+		} else {
+			filteredSignal[i] = alpha*x + prevOutput*(1-alpha)
+		}
+		prevOutput = filteredSignal[i]
+	}
+	return filteredSignal
+
+}
+
+func Downsample(input []float64, sampleRate int, downsampleRate int) ([]float64, error) {
+
+	if downsampleRate <= 0 || sampleRate <= 0 {
+		return nil, errors.New("invalid sample rate")
+	}
+
+	if downsampleRate >= sampleRate {
+		return nil, errors.New("invalid downsample rate,target sample rate must be less than or equal to original sample rate")
+	}
+
+	ratio := sampleRate / downsampleRate
+	if ratio <= 0 {
+		return nil, errors.New("invalid ratio calculated from sampple rates")
+
+	}
+
+	var resampled []float64
+	for i := 0; i < len(input); i += ratio {
+		end := i + ratio
+		if end > len(input) {
+			end = len(input)
+
+		}
+		sum := 0.0
+		for j := i; j < end; j++ {
+			sum += input[j]
+		}
+		avg := sum / float64(end-i)
+		resampled = append(resampled, avg)
+
+	}
+	return resampled, nil
+}
+
+type Peak struct {
+	Time float64
+	Freq complex128
+}
+
+func ExtractPeaks(spectrogram [][]complex128, audioDuration float64) []Peak {
+	if len(spectrogram) < 1 {
+		return []Peak{}
+	}
+
+	type maxies struct {
+		maxMag  float64
+		maxFreq complex128
+		freqIdx int
+	}
+
+	bands := []struct{ min, max int }{{0, 10}, {10, 20}, {20, 40}, {40, 80}, {80, 160}, {160, 512}}
+
+	var peaks []Peak
+	binDuration := audioDuration / float64(len(spectrogram))
+
+	for binIdx, bin := range spectrogram {
+		var maxMags []float64
+		var maxFreqs []complex128
+		var freqIndices []float64
+
+		binBandMaxies := []maxies{}
+		for _, band := range bands {
+			var maxx maxies
+			var maxMag float64
+			for idx, freq := range bin[band.min:band.max] {
+				magnitude := cmplx.Abs(freq)
+				if magnitude > maxMag {
+					maxMag = magnitude
+					freqIdx := band.min + idx
+					maxx = maxies{magnitude, freq, freqIdx}
+				}
+			}
+			binBandMaxies = append(binBandMaxies, maxx)
+		}
+
+		for _, value := range binBandMaxies {
+			maxMags = append(maxMags, value.maxMag)
+			maxFreqs = append(maxFreqs, value.maxFreq)
+			freqIndices = append(freqIndices, float64(value.freqIdx))
+		}
+
+		// Calculate the average magnitude
+		var maxMagsSum float64
+		for _, max := range maxMags {
+			maxMagsSum += max
+		}
+		avg := maxMagsSum / float64(len(maxFreqs)) // * coefficient
+
+		// Add peaks that exceed the average magnitude
+		for i, value := range maxMags {
+			if value > avg {
+				peakTimeInBin := freqIndices[i] * binDuration / float64(len(bin))
+
+				// Calculate the absolute time of the peak
+				peakTime := float64(binIdx)*binDuration + peakTimeInBin
+
+				peaks = append(peaks, Peak{Time: peakTime, Freq: maxFreqs[i]})
+			}
+		}
+	}
+
+	return peaks
+}

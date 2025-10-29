@@ -1,0 +1,112 @@
+.CarouselSliders {
+    margin: 20px auto;
+    max-width: 980px;
+    padding: 8px 8px 0 8px;
+}
+
+.Slider {
+    display: flex;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline mandatory;
+    overflow-x: scroll;
+    scroll-behavior: smooth;
+    
+}
+
+.Slider::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.Slider {
+    scrollbar-width: 12px;
+    padding-bottom: 6px;
+}
+.Slider::-webkit-scrollbar-thumb {
+    border-radius: 20px;
+    background-color: rgba(106, 13, 173, 0.35);
+}
+
+.Slider::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(106, 13, 173, 0.5);
+}
+
+.Slider::-webkit-scrollbar-track {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+.SlideItem {
+    height: 100%;
+    width: 100%;
+    scroll-snap-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.SlideItem:not(:first-child) {
+    margin-left: 15px;
+}
+
+.Iframe {
+    width: 450px;
+    height: 300px;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 12px 24px rgba(16, 24, 40, 0.18);
+    background: #000;
+}
+
+
+@media (max-width: 868px) {
+    .Iframe {
+        width: 360px;
+        height: 230px;
+    }
+}
+
+@media (max-width: 690px) {
+    .Iframe {
+        width: 280px;
+        height: 150px;
+    }
+}
+
+
+.Circles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 10px 0 6px 0;
+    gap: 6px;
+}
+
+.Circles .Link {
+    height: 12px;
+    width: 12px;
+    display: inline-block;
+    border-radius: 50%;
+    background-color: #d1d5db;
+    transition: transform 150ms ease, background-color 200ms ease, box-shadow 200ms ease;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.Circles .Link:hover {
+    background-color: #bdbdbd;
+}
+
+.Circles .Link:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.25);
+}
+
+.Link.ActiveLink {
+    background-color: #6a0dad;
+}
+
+@media screen and (min-width: 768px) {
+    .Circles .Link {
+        height: 14px;
+        width: 14px;
+    }
+}

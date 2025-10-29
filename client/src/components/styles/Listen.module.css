@@ -1,0 +1,104 @@
+.ListenButton {
+    display: flex;
+    font-size: 14px;
+    cursor: default;
+    border-radius: 50%;
+    position: absolute;
+    color: #ffffff;
+    align-items: center;
+    justify-content: center;
+    transition: transform 200ms ease, box-shadow 200ms ease, background 200ms ease;
+    background: linear-gradient(135deg, #6a0dad, #7c3aed);
+    box-shadow: 0 10px 20px rgba(124, 58, 237, 0.35);
+}
+
+.ListenButton:hover {
+    background: linear-gradient(135deg, #6a0dad, #6d28d9);
+}
+
+.ListenButton.Enabled:hover {
+    transform: scale(1.06);
+    cursor: pointer;
+}
+
+.ListenButton:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(106, 13, 173, 0.25), 0 10px 20px rgba(124, 58, 237, 0.35);
+}
+
+.RippleContainer {
+    height: 100%;
+    width: 100%;
+    align-self: center;
+    text-align: center;
+}
+  
+.RippleBox {
+    width: 88px;
+    height: 88px;
+    position: relative;
+    margin: 90px auto 80px auto;
+}
+
+.RippleButton,
+.ListenButton {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    position: relative;
+    z-index: 2;
+}
+
+/* ripple animation */
+@keyframes rippleAnimation {
+    0% {
+        opacity: 0.55;
+        transform: scale(0);
+    } 
+    
+    100% {
+        opacity: 0;
+        transform: scale(3.3);
+    }
+}
+  
+.RippleBox::before,
+.RippleButton::before,
+.RippleButton::after {
+    content: '';
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(124, 58, 237, 0.8), rgba(106, 13, 173, 0.6));
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+}
+
+.RippleBoxPlay::before {
+    z-index: 0;
+    animation: 3s 1s ease-out rippleAnimation infinite;
+}
+
+.RippleButtonPlay::before {
+    animation: 3s 2s ease-out rippleAnimation infinite;
+}
+
+.RippleButtonPlay::after {
+    animation: 3s 3s ease-out rippleAnimation infinite;
+}
+  
+.RippleBoxStop::before,
+.RippleButtonStop::before,
+.RippleButtonStop::after {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .RippleBoxPlay::before,
+    .RippleButtonPlay::before,
+    .RippleButtonPlay::after {
+        animation: none !important;
+    }
+}

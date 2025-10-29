@@ -1,0 +1,34 @@
+version: '3.1'
+
+volumes:
+  dhoon-db:
+  dhoon-songs:
+
+
+services:
+  dhoon:
+    image: 'dhoon'
+    restart: unless-stopped
+    ports:
+      - 8080:5000
+
+    environment:
+      DB-TYPE: ${DB_TYPE:-sqlite}
+      DB-USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      DB_NAME: ${DB_NAME:-dhoon-db}
+      DB_HOST: ${DB_HOST:-localhost}
+      DB_PORT: ${DB_PORT:-27017}
+
+      REACT_APP_BACKEND_URL: ${REACT_APP_BACKEND_URL:-http://localhost:8080}
+
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_BACKEND_URL: ${REACT_APP_BACKEND_URL:-http://localhost:8080}
+
+
+    volumes:
+      - dhoon-db:/home/dhoon/db
+      - dhoon-songs:/home/dhoon/songs
